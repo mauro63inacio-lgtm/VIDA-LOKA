@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VIDA LOKA — Cidade Livre</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#527b50;color:#fff;font-family:system-ui,Arial;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#top{position:absolute;z-index:3;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#101820dd;border:1px solid #ffffff30;border-radius:12px;padding:8px 11px;font-size:13px}
+#msg{position:absolute;z-index:4;top:65px;left:50%;transform:translateX(-50%);background:#f6c445;color:#17202a;padding:9px 14px;border-radius:12px;font-weight:700;display:none;text-align:center;max-width:90%}
+#help{position:absolute;z-index:3;bottom:10px;left:10px;background:#101820dd;border-radius:12px;padding:9px 12px;font-size:12px;max-width:42%}
+#pad{position:absolute;z-index:3;right:12px;bottom:12px;display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:5px}
+.ctrl{border:1px solid #ffffff55;background:#172b3bd9;color:white;border-radius:14px;font-size:23px;touch-action:none}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#action{position:absolute;z-index:3;left:12px;bottom:78px;border:0;border-radius:15px;background:#f6c445;color:#17202a;padding:14px 17px;font-weight:900}
+</style>
+</head>
+<body>
+<div id="top"><div class="pill"><b>VIDA LOKA</b> · CIDADE LIVRE</div><div class="pill">⭐ <span id="score">0</span> / 8</div></div>
+<div id="msg"></div>
+<div id="help">Andar: setas / WASD. Chegue perto dos prédios e toque em AÇÃO. Encontre as 8 estrelas!</div>
+<canvas id="game"></canvas>
+<div id="pad"><button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button></div>
+<button id="action">AÇÃO</button>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,score=0,msgTimer=0;
+function resize(){const d=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+const world={w:2200,h:1600},player={x:1080,y:800,speed:3.2},keys={};
+const buildings=[
+{x:260,y:230,w:220,h:155,name:'Mansão das Palmeiras',color:'#d8c7a2',kind:'mansão'},
+{x:650,y:180,w:180,h:135,name:'Casa Azul',color:'#77a9c8',kind:'casa'},
+{x:1250,y:210,w:240,h:160,name:'Mansão Vista Alta',color:'#c7b7a0',kind:'mansão'},
+{x:1730,y:260,w:190,h:145,name:'Casa do Lago',color:'#d5d1bd',kind:'casa'},
+{x:320,y:1050,w:230,h:155,name:'Banco Central',color:'#b7c1c8',kind:'banco'},
+{x:930,y:1120,w:210,h:145,name:'Mercado Popular',color:'#d6a35c',kind:'loja'},
+{x:1510,y:1030,w:230,h:155,name:'Mansão Imperial',color:'#d8c7a2',kind:'mansão'},
+{x:1840,y:1120,w:180,h:135,name:'Oficina Turbo',color:'#a7b8a5',kind:'loja'}
+];
+const stars=[{x:560,y:500},{x:1010,y:430},{x:1580,y:530},{x:1950,y:760},{x:700,y:900},{x:1260,y:920},{x:1730,y:1370},{x:250,y:1370}];
+const roads=[{x:0,y:650,w:2200,h:130},{x:0,y:930,w:2200,h:90},{x:1040,y:0,w:130,h:1600},{x:1450,y:0,w:90,h:1600}];
+function say(t){const e=document.getElementById('msg');e.textContent=t;e.style.display='block';clearTimeout(msgTimer);msgTimer=setTimeout(()=>e.style.display='none',2600)}
+function action(){
+ const b=buildings.find(b=>player.x>b.x-42&&player.x<b.x+b.w+42&&player.y>b.y-42&&player.y<b.y+b.h+42);
+ if(b){const text=b.kind==='banco'?'Missão: encontre as estrelas escondidas na praça e ajude o gerente a organizar o lugar.':b.kind==='loja'?'Você chegou a '+b.name+'. Faça uma pausa e continue explorando!':'Você entrou em '+b.name+'. Explore os arredores e encontre as estrelas!';say(text);return}
+ const s=stars.find(s=>!s.got&&Math.hypot(s.x-player.x,s.y-player.y)<65);
+ if(s){s.got=true;score++;document.getElementById('score').textContent=score;say(score===8?'Parabéns! Você explorou a cidade inteira!':'Estrela encontrada! +1 ponto');}
+ else say('Explore a cidade e procure as estrelas brilhantes.');
+}
+document.getElementById('action').onclick=action;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key==='Enter'){e.preventDefault();action()}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+for(const [id,k] of [['up','arrowup'],['down','arrowdown'],['left','arrowleft'],['right','arrowright']]){
+ const el=document.getElementById(id),alt={up:'w',down:'s',left:'a',right:'d'}[id];
+ const start=e=>{e.preventDefault();keys[k]=true;keys[alt]=true},end=e=>{e.preventDefault();keys[k]=false;keys[alt]=false};
+ el.addEventListener('pointerdown',start);el.addEventListener('pointerup',end);el.addEventListener('pointerleave',end);el.addEventListener('pointercancel',end);
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const camX=Math.max(0,Math.min(world.w-W,player.x-W/2)),camY=Math.max(0,Math.min(world.h-H,player.y-H/2));
+ ctx.save();ctx.translate(-camX,-camY);ctx.fillStyle='#527b50';ctx.fillRect(0,0,world.w,world.h);
+ for(let x=30;x<world.w;x+=290)for(let y=30;y<world.h;y+=270){ctx.fillStyle='#5c8957';ctx.fillRect(x,y,230,205);for(let i=0;i<5;i++){ctx.fillStyle='#315e3d';ctx.beginPath();ctx.arc(x+25+(i*43)%190,y+35+(i*61)%145,13,0,Math.PI*2);ctx.fill()}}
+ roads.forEach(r=>{ctx.fillStyle='#343b43';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#d9c66c';ctx.lineWidth=3;ctx.setLineDash([22,20]);ctx.beginPath();if(r.h>r.w){ctx.moveTo(r.x+r.w/2,r.y);ctx.lineTo(r.x+r.w/2,r.y+r.h)}else{ctx.moveTo(r.x,r.y+r.h/2);ctx.lineTo(r.x+r.w,r.y+r.h/2)}ctx.stroke();ctx.setLineDash([])});
+ buildings.forEach(b=>{ctx.fillStyle='#0005';ctx.fillRect(b.x+8,b.y+10,b.w,b.h);ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#59636c';ctx.fillRect(b.x+10,b.y+10,b.w-20,22);ctx.fillStyle='#8ec4d9';for(let x=b.x+20;x<b.x+b.w-15;x+=42)for(let y=b.y+48;y<b.y+b.h-18;y+=42)ctx.fillRect(x,y,19,23);ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(b.name,b.x+b.w/2,b.y+b.h+20)});
+ stars.forEach(s=>{if(s.got)return;ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.arc(s.x,s.y,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3a0';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.fillText('★',s.x,s.y+6)});
+ ctx.fillStyle='#17202a';ctx.beginPath();ctx.arc(player.x,player.y+3,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffcf9c';ctx.beginPath();ctx.arc(player.x,player.y-3,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2878d0';ctx.fillRect(player.x-9,player.y+5,18,16);ctx.fillStyle='#fff';ctx.fillRect(player.x-7,player.y-6,4,3);ctx.fillRect(player.x+3,player.y-6,4,3);
+ ctx.restore();
+}
+function loop(){let dx=0,dy=0;if(keys.arrowup||keys.w)dy--;if(keys.arrowdown||keys.s)dy++;if(keys.arrowleft||keys.a)dx--;if(keys.arrowright||keys.d)dx++;if(dx||dy){const l=Math.hypot(dx,dy);player.x=Math.max(20,Math.min(world.w-20,player.x+dx/l*player.speed));player.y=Math.max(20,Math.min(world.h-20,player.y+dy/l*player.speed))}draw();requestAnimationFrame(loop)}
+loop();
+</script>
+</body>
+</html>
